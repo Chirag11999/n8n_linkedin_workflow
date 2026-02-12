@@ -1,0 +1,353 @@
+{
+  "name": "Linkedin_workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        -64
+      ],
+      "id": "c2adc83f-828a-4db5-851e-bab337688a34",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1I6hvedLtiWqkGy84gCk_8pGDqJYZKL4pDHArmhZtilo",
+          "mode": "list",
+          "cachedResultName": "n8n_linkedin_workflow",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1I6hvedLtiWqkGy84gCk_8pGDqJYZKL4pDHArmhZtilo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1I6hvedLtiWqkGy84gCk_8pGDqJYZKL4pDHArmhZtilo/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "To Do"
+            }
+          ]
+        },
+        "options": {
+          "returnFirstMatch": true
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -80,
+        -64
+      ],
+      "id": "105cd4c5-d744-477e-93d0-59f66c7331c3",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DPpqroyrLf31Fsio",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query\": \"What are the latest updates on {{ $json['Rough Topic name'] }}\",\n  \"search_depth\": \"basic\",\n  \"chunks_per_source\": 3,\n  \"max_results\": 3,\n  \"topic\": \"general\",\n  \"time_range\": null,\n  \"start_date\": \"2025-02-09\",\n  \"end_date\": \"{{$now.format('yyyy-MM-dd')}}}\",\n  \"include_answer\": false,\n  \"include_raw_content\": false,\n  \"include_images\": false,\n  \"include_image_descriptions\": false,\n  \"include_favicon\": false,\n  \"include_domains\": [],\n  \"exclude_domains\": [],\n  \"country\": null,\n  \"auto_parameters\": false,\n  \"include_usage\": false\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        128,
+        -64
+      ],
+      "id": "29b03001-bb17-4e1a-b485-354eef865f68",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Topic for Linkedin post: {{ $('Get row(s) in sheet').item.json['Rough topic name'] }}\n\nReference titles and articles\n\nTitle 1: {{ $json.results[0].title }}\nArticle 1: {{ $json.results[0].content }}\nURL 1: {{ $json.results[0].url }}\n\nTitle 2: {{ $json.results[1].title }}\nArticle 2: {{ $json.results[1].content }}\nURL 2: {{ $json.results[1].url }}\n\nTitle 3: {{ $json.results[2].title }}\nArticle 3: {{ $json.results[2].content }}\nURL 3: {{ $json.results[2].url }}\n",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "# Role\nAct like a LinkedIn expert who specializes in generating LinkedIn friendly post. You content is engaging for the audience and has a tendency to go viral.\n\n# To do\n- You'll get 3 references which will include title of the article, parsed content which is relevant to the topic of post, URL from which content is parsed.\n- Using all this information, you have generate a linkedIn friendly post which will get us engagement so that we can have an active profile.\n\n# Output\n- Return the title and the content of the article in JSON format as,\nTitle:\nContent:\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        336,
+        -64
+      ],
+      "id": "8a1639d2-1d18-4f3e-a7e9-84b6a0399544",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        208,
+        144
+      ],
+      "id": "8f110495-aeec-49ea-9150-b228c0c2dbad",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "w1pbxzxirFlI5WnC",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1I6hvedLtiWqkGy84gCk_8pGDqJYZKL4pDHArmhZtilo",
+          "mode": "list",
+          "cachedResultName": "n8n_linkedin_workflow",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1I6hvedLtiWqkGy84gCk_8pGDqJYZKL4pDHArmhZtilo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1I6hvedLtiWqkGy84gCk_8pGDqJYZKL4pDHArmhZtilo/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Rough Topic name": "={{ $('Get row(s) in sheet').item.json['Rough Topic name'] }}",
+            "Status": "=Done",
+            "Topic name ( For Linkedin )": "={{ $json.output.Title }}",
+            "Article content": "={{ $json.output.Content }}"
+          },
+          "matchingColumns": [
+            "Rough Topic name"
+          ],
+          "schema": [
+            {
+              "id": "Rough Topic name",
+              "displayName": "Rough Topic name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Topic name ( For Linkedin )",
+              "displayName": "Topic name ( For Linkedin )",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Article content",
+              "displayName": "Article content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        -64
+      ],
+      "id": "0d76ee58-e35b-48a8-a48a-6b90012aef90",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DPpqroyrLf31Fsio",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"Title\": {\n      \"type\": \"string\"\n    },\n    \"Content\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\"Title\", \"Content\"],\n  \"additionalProperties\": false\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        512,
+        144
+      ],
+      "id": "eaf2c591-af88-4093-be32-243f862bf49e",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -64
+      ],
+      "id": "f91e457f-1e9f-400f-991f-9cf69937bcf2",
+      "name": "Create a post",
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "JVn9Av6mf4iGJMGg",
+          "name": "LinkedIn account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Create a post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "f9fe177a-0294-44e7-83cc-7b7e00ca4747",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ccb37061233b55b9a42b65db7f64381409619f57bd1e7efbbe5c95b507dd739b"
+  },
+  "id": "GsknLE2LYfTK_YAerJodj",
+  "tags": []
+}
